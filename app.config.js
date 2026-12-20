@@ -18,7 +18,7 @@ export default () => {
       version: '1.0.0',
       orientation: 'portrait',
       icon: './assets/images/icon.png',
-      scheme: 'mercado',
+      scheme: 'mercado-collector',
       userInterfaceStyle: 'automatic',
       newArchEnabled: true,
       owner: "rreisp", 
@@ -84,7 +84,7 @@ export default () => {
         router: {},
         eas: {
           projectId: '495eb5db-c06d-4e0d-8499-e608ae07af8a', // Rodrigo
-          // projectId: 'b48d5b7e-d8f5-42cf-a97d-a18e2c41cb84', // Jeferson
+          // projectId: 'b48d5b7e-d8f5-42cf-a97d-a18e2c41cb84', // Jeferson - TODO
         },
 
         // valor dinâmico AAAAMMDDHHmm

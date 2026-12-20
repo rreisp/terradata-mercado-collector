@@ -1,6 +1,7 @@
 export type DynamicListProps = {
     schemaId: string;
     columns: string[];
+    columnLabels: string[];
     onDelete: (rootItemId: number) => Promise<void>;
     onExport?: (rootItemId: number) => Promise<any>;
     onExportPDF?: (rootItemId: number) => Promise<any>;

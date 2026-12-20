@@ -8,18 +8,86 @@ import NumericInput from "../components/widgets/numeric";
 import { useLanguage } from "@/core/contexts/LanguageContext";
 import { Checkbox } from "expo-checkbox";
 import { FieldRendererProps } from "@/core/types/field-renderer-props";
-import DateInput from "../components/widgets/date";
-import DateTimeInput from "../components/widgets/date";
 import DateRangeInput from "../components/widgets/date-range";
 import GeoPosition3D from "../components/widgets/geo-position-3d";
 
 import { constants } from "@/core/constants/constants";
 import SanitizedTextInput, { removeAccentsAndSpecialChars } from "../components/widgets/sanitized-text-input";
+import DateInput from "../components/widgets/date";
+
+import {
+    INSTANCE_FIELD_TYPES,
+    INSTANCE_WIDGET_RENDERERS,
+    type InstanceFieldType,
+    type InstanceWidgetRenderProps,
+} from "../../app-instance/widgets";
+
+interface DefaultFieldParams extends InstanceWidgetRenderProps {
+    instanceTypes: readonly InstanceFieldType[];
+}
+
+function getFirstErrorMessage(error: unknown): string | null {
+    if (!error) return null;
+    if (typeof error === 'string') return error;
+    if (Array.isArray(error)) {
+        for (const item of error) {
+            const msg = getFirstErrorMessage(item);
+            if (msg) return msg;
+        }
+        return null;
+    }
+    if (typeof error === 'object') {
+        for (const value of Object.values(error)) {
+            const msg = getFirstErrorMessage(value);
+            if (msg) return msg;
+        }
+    }
+    return null;
+}
+
+function handleDefaultField({
+    field,
+    editMode,
+    language,
+    error,
+    formik,
+    instanceTypes,
+}: DefaultFieldParams): React.ReactNode {
+    const fieldType = String(field.type);
+    const isDeclaredByInstance = (instanceTypes as readonly string[]).includes(fieldType);
+    const renderer = INSTANCE_WIDGET_RENDERERS[fieldType as InstanceFieldType];
+
+    if (renderer) {
+        const label = field.label?.[language];
+        const errorMessage = getFirstErrorMessage(error);
+
+        return (
+            <View
+                key={field.id}
+                style={[GlobalStyles.fieldContainer, { marginTop: constants.margin }]}
+            >
+                {label ? <Text style={GlobalStyles.label}>{label}</Text> : null}
+                <View>
+                    {renderer({ field, editMode, language, error, formik })}
+                </View>
+                {/* TODO: verificar a responsabilidade do próprio componente mostrar seus erros */}
+                {/* {errorMessage ? <Text style={GlobalStyles.errorText}>{errorMessage}</Text> : null} */}
+            </View>
+        );
+    }
+
+    if (isDeclaredByInstance && __DEV__) {
+        console.warn(
+            `[FieldRenderer] Tipo "${fieldType}" consta em INSTANCE_FIELD_TYPES, mas não possui renderer em INSTANCE_WIDGET_RENDERERS.`
+        );
+    }
+
+    return null;
+}
 
 const FieldRenderer: React.FC<FieldRendererProps> = ({ field, editMode, formik }) => {
     const { language } = useLanguage();
     const { value, onChange } = formik;
-    const isPT = language === 'pt-BR';
 
     const error = formik.errors?.[field.id];
 
@@ -59,7 +127,6 @@ const FieldRenderer: React.FC<FieldRendererProps> = ({ field, editMode, formik }
                 <View style={[GlobalStyles.fieldContainer, { marginTop: constants.margin }]}>
                     <Text style={GlobalStyles.label}>{field.label[language]}</Text>
 
-                    {/* A View herda o visual de caixa do GlobalStyles.input */}
                     <View style={[GlobalStyles.input, { flexDirection: 'row', alignItems: 'center' }]}>
                         <Text style={{ marginRight: 6, color: '#555', fontWeight: 'bold' }}>
                             {field.currency || "R$"}
@@ -69,19 +136,14 @@ const FieldRenderer: React.FC<FieldRendererProps> = ({ field, editMode, formik }
                             placeholder={field.placeholder ? field.placeholder[language] : "0.00"}
                             value={value !== undefined && value !== null ? String(value) : ''}
                             onChangeText={(text) => {
-                                // 1. Substitui vírgula por ponto
                                 let formatted = text.replace(',', '.');
-
-                                // 2. Remove tudo o que não for número ou ponto
                                 formatted = formatted.replace(/[^0-9.]/g, '');
 
-                                // 3. Garante que haja apenas um ponto decimal
                                 const parts = formatted.split('.');
                                 if (parts.length > 2) {
                                     formatted = parts[0] + '.' + parts.slice(1).join('');
                                 }
 
-                                // 4. Aplica a precisão máxima de casas decimais (padrão 2)
                                 const precision = field.precision !== undefined ? field.precision : 2;
                                 if (parts.length === 2 && parts[1].length > precision) {
                                     formatted = `${parts[0]}.${parts[1].substring(0, precision)}`;
@@ -89,7 +151,6 @@ const FieldRenderer: React.FC<FieldRendererProps> = ({ field, editMode, formik }
 
                                 onChange(field.id, formatted);
                             }}
-                            // Removemos bordas/paddings internos do TextInput para não duplicar o visual da caixa
                             style={{ flex: 1, padding: 0, margin: 0, borderWidth: 0, backgroundColor: 'transparent' }}
                             keyboardType="numeric"
                             maxLength={field.max}
@@ -155,7 +216,9 @@ const FieldRenderer: React.FC<FieldRendererProps> = ({ field, editMode, formik }
                         value={value || ''}
                         onChangeText={(text) => onChange(field.id, text)}
                         style={GlobalStyles.input}
-                        maxLength={field.max} onSanitize={removeAccentsAndSpecialChars} />
+                        maxLength={field.max}
+                        onSanitize={removeAccentsAndSpecialChars}
+                    />
                     {error && <Text style={GlobalStyles.errorText}>{error}</Text>}
                 </View>
             );
@@ -197,33 +260,30 @@ const FieldRenderer: React.FC<FieldRendererProps> = ({ field, editMode, formik }
             return (
                 <View key={field.id} style={[GlobalStyles.fieldContainer, { marginTop: constants.margin }]}>
                     <Text style={GlobalStyles.label}>{field.label[language]}</Text>
-                    <DateInput value={value || ''}
+                    <DateInput
+                        value={value || ''}
                         onChange={(text) => onChange(field.id, text)}
+                        parent={field.id}
+                        error={error}
                     />
                     {error && <Text style={GlobalStyles.errorText}>{error}</Text>}
                 </View>
             );
-
-
         case "date_range":
             return (
                 <View key={field.id} style={[GlobalStyles.fieldContainer, { marginTop: constants.margin }]}>
                     <DateRangeInput parent={field.id} error={error} />
                 </View>
             );
-        // customizados
-        // case "ef_depth_research":
-        //     return (
-        //         <View style={[GlobalStyles.fieldContainer, { marginTop: constants.margin }]}>
-        //             <Text style={GlobalStyles.label}>{field.label[language]}</Text>
-        //             <View>
-        //                 <EF_DepthResearch editMode={editMode ?? false} parent={field.id} />
-        //             </View>
-        //         </View>
-        //     );
-        // Adicione outros componentes especiais aqui quando necessário
         default:
-            return null;
+            return handleDefaultField({
+                field,
+                editMode: editMode ?? false,
+                language,
+                error,
+                formik,
+                instanceTypes: INSTANCE_FIELD_TYPES,
+            });
     }
 };
 

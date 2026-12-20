@@ -25,7 +25,7 @@ import { BackupService } from "@/core/services/backup.service";
 const { version } = Constants.expoConfig ?? {};
 const buildStamp = Constants.expoConfig?.extra?.buildStamp;
 
-const DynamicList = ({ schemaId, columns, onList, onDelete, onReset, onInit, onExport = undefined, onExportPDF = undefined, onExportAll, onImportDatabase }: DynamicListProps) => {
+const DynamicList = ({ schemaId, columns, columnLabels, onList, onDelete, onReset, onInit, onExport = undefined, onExportPDF = undefined, onExportAll, onImportDatabase }: DynamicListProps) => {
     const { language } = useLanguage();
     const isOnline = useOperationMode();
     const navigation = useNavigation();
@@ -48,7 +48,7 @@ const DynamicList = ({ schemaId, columns, onList, onDelete, onReset, onInit, onE
     } else if (!hasExport || !hasExportPDF) {
         centerColStyle = GlobalStyles.col9;
     }
-    
+
     const showPDF = Boolean(formSchema && formSchema.export?.includes("pdf") && hasExportPDF);
     const showSingle = Boolean(formSchema && formSchema.export?.includes("single") && hasExport);
     // ********************************************************************************************    
@@ -56,7 +56,7 @@ const DynamicList = ({ schemaId, columns, onList, onDelete, onReset, onInit, onE
     async function loadSchema(schemaId: string) {
         const timer = setTimeout(() => setLoading(false), constants.delay);
         // Icon.loadFont();
-        if (isOnline) {
+        if (isOnline) {//TODO
             fetch(`https://capturewise.terradata.com.br/load-json.php?id=${schemaId}`)
                 .then((res) => res.json())
                 .then((data) => {
@@ -241,6 +241,10 @@ const DynamicList = ({ schemaId, columns, onList, onDelete, onReset, onInit, onE
         }, [])
     );
 
+    const rawTitle = formSchema?.title?.[language] || '';
+    const match = rawTitle.match(/^(\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u);
+    const emoji = match?.[1] ?? '';
+    const label = match ? match[2] : rawTitle;
 
     return (
         <SafeAreaContainer scrollable={false}>
@@ -270,7 +274,7 @@ const DynamicList = ({ schemaId, columns, onList, onDelete, onReset, onInit, onE
                             source={logos[schemaId]}
                             style={[GlobalStyles.logo, { resizeMode: 'contain' }]}
                         />
-                        <Text style={GlobalStyles.title}>{formSchema?.title[language] || ""}</Text>
+                        <Text style={GlobalStyles.title}>{formSchema?.title[language] || ""}&nbsp;</Text>
                     </View>
                 </View>
 
@@ -281,19 +285,22 @@ const DynamicList = ({ schemaId, columns, onList, onDelete, onReset, onInit, onE
                         {columns.map((field, index) => {
                             const colStyle = {
                                 flex: 1 / columns.length,
-                                marginRight: 2
+                                marginRight: 2,
                             };
 
+                            const label = columnLabels[index]?.[language]
+                                ?? columnLabels[index]?.['pt-BR']
+                                ?? field;
+
                             return (
-                                <View key={index} style={[GlobalStyles.col, colStyle]}>
-                                    <Text style={[GlobalStyles.textMuted, { fontWeight: 'bold', textTransform: 'capitalize'}]}>
-                                        {field}
+                                <View key={field} style={[GlobalStyles.col, colStyle]}>
+                                    <Text style={[GlobalStyles.textMuted, { fontWeight: 'bold' }]}>
+                                        {label}
                                     </Text>
                                 </View>
                             );
                         })}
                     </View>
-
                     {/* Container dos botões do cabeçalho alinhados à direita */}
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                         {showPDF && <View style={{ width: 34, marginRight: 2 }} />}
@@ -387,112 +394,112 @@ const DynamicList = ({ schemaId, columns, onList, onDelete, onReset, onInit, onE
                     )}
                 />
             </View>
-<Modal
-    isVisible={modalVisible}
-    backdropColor="white"
-    backdropOpacity={constants.opacity}
->
-    <View style={GlobalStyles.modalContainer}>
-
-        {/* Cabeçalho */}
-        <View style={GlobalStyles.modalHeader}>
-            <Text style={GlobalStyles.headerIcon}>⚙️</Text>
-
-            <Text style={GlobalStyles.headerTitle}>
-                {isPT ? 'CONFIGURAÇÕES' : 'SETTINGS'}
-            </Text>
-        </View>
-
-        {/* Opções */}
-        <View style={GlobalStyles.optionsContainer}>
-
-            {(formSchema && formSchema.export.includes("all") && hasExportAll) &&
-                <Pressable
-                    style={({ pressed }) => [
-                        GlobalStyles.optionButton,
-                        pressed && GlobalStyles.optionPressed
-                    ]}
-                    onPress={handleExportAll}
-                >
-                    <Text style={GlobalStyles.optionIcon}>💾</Text>
-
-                    <Text style={GlobalStyles.optionText}>
-                        {isPT ? 'Exportar todos os registros' : 'Export all records'}
-                    </Text>
-
-                    {/* <Text style={GlobalStyles.optionArrow}>›</Text> */}
-                </Pressable>
-            }
-
-            <Pressable
-                style={({ pressed }) => [
-                    GlobalStyles.optionButton,
-                    pressed && GlobalStyles.optionPressed
-                ]}
-                onPress={handleExportDatabase}
+            <Modal
+                isVisible={modalVisible}
+                backdropColor="white"
+                backdropOpacity={constants.opacity}
             >
-                <Text style={GlobalStyles.optionIcon}>🗃️</Text>
+                <View style={GlobalStyles.modalContainer}>
 
-                <Text style={GlobalStyles.optionText}>
-                    {isPT ? 'Exportar banco de dados' : 'Export database'}
-                </Text>
+                    {/* Cabeçalho */}
+                    <View style={GlobalStyles.modalHeader}>
+                        <Text style={GlobalStyles.headerIcon}>⚙️</Text>
 
-                {/* <Text style={GlobalStyles.optionArrow}>›</Text> */}
-            </Pressable>
+                        <Text style={GlobalStyles.headerTitle}>
+                            {isPT ? 'CONFIGURAÇÕES' : 'SETTINGS'}
+                        </Text>
+                    </View>
 
-            {hasImportDatabase &&
-                <Pressable
-                    style={({ pressed }) => [
-                        GlobalStyles.optionButton,
-                        pressed && GlobalStyles.optionPressed
-                    ]}
-                    onPress={handleImportDatabase}
-                >
-                    <Text style={GlobalStyles.optionIcon}>📥</Text>
+                    {/* Opções */}
+                    <View style={GlobalStyles.optionsContainer}>
 
-                    <Text style={GlobalStyles.optionText}>
-                        {isPT ? 'Importar banco de dados' : 'Import database'}
-                    </Text>
+                        {(formSchema && formSchema.export.includes("all") && hasExportAll) &&
+                            <Pressable
+                                style={({ pressed }) => [
+                                    GlobalStyles.optionButton,
+                                    pressed && GlobalStyles.optionPressed
+                                ]}
+                                onPress={handleExportAll}
+                            >
+                                <Text style={GlobalStyles.optionIcon}>💾</Text>
 
-                    {/* <Text style={GlobalStyles.optionArrow}>›</Text> */}
-                </Pressable>
-            }
+                                <Text style={GlobalStyles.optionText}>
+                                    {isPT ? 'Exportar todos os registros' : 'Export all records'}
+                                </Text>
 
-            <Pressable
-                style={({ pressed }) => [
-                    GlobalStyles.optionButton,
-                    GlobalStyles.lastOption,
-                    pressed && GlobalStyles.optionPressed
-                ]}
-                onPress={handleReset}
-            >
-                <Text style={GlobalStyles.optionIcon}>🗑️</Text>
+                                {/* <Text style={GlobalStyles.optionArrow}>›</Text> */}
+                            </Pressable>
+                        }
 
-                <Text style={GlobalStyles.optionText}>
-                    {isPT ? 'Resetar banco de dados' : 'Reset database'}
-                </Text>
+                        <Pressable
+                            style={({ pressed }) => [
+                                GlobalStyles.optionButton,
+                                pressed && GlobalStyles.optionPressed
+                            ]}
+                            onPress={handleExportDatabase}
+                        >
+                            <Text style={GlobalStyles.optionIcon}>🗃️</Text>
 
-                {/* <Text style={GlobalStyles.optionArrow}>›</Text> */}
-            </Pressable>
+                            <Text style={GlobalStyles.optionText}>
+                                {isPT ? 'Exportar banco de dados' : 'Export database'}
+                            </Text>
 
-        </View>
+                            {/* <Text style={GlobalStyles.optionArrow}>›</Text> */}
+                        </Pressable>
 
-        {/* Botão fechar */}
-        <Pressable
-            style={({ pressed }) => [
-                GlobalStyles.closeButton,
-                pressed && GlobalStyles.closeButtonPressed
-            ]}
-            onPress={() => setModalVisible(false)}
-        >
-            <Text style={GlobalStyles.closeIcon}>✖</Text>
+                        {hasImportDatabase &&
+                            <Pressable
+                                style={({ pressed }) => [
+                                    GlobalStyles.optionButton,
+                                    pressed && GlobalStyles.optionPressed
+                                ]}
+                                onPress={handleImportDatabase}
+                            >
+                                <Text style={GlobalStyles.optionIcon}>📥</Text>
 
-            <Text style={GlobalStyles.closeText}>
-                {isPT ? 'Fechar' : 'Close'}
-            </Text>
-        </Pressable>
-    </View>
-</Modal>
+                                <Text style={GlobalStyles.optionText}>
+                                    {isPT ? 'Importar banco de dados' : 'Import database'}
+                                </Text>
+
+                                {/* <Text style={GlobalStyles.optionArrow}>›</Text> */}
+                            </Pressable>
+                        }
+
+                        <Pressable
+                            style={({ pressed }) => [
+                                GlobalStyles.optionButton,
+                                GlobalStyles.lastOption,
+                                pressed && GlobalStyles.optionPressed
+                            ]}
+                            onPress={handleReset}
+                        >
+                            <Text style={GlobalStyles.optionIcon}>🗑️</Text>
+
+                            <Text style={GlobalStyles.optionText}>
+                                {isPT ? 'Resetar banco de dados' : 'Reset database'}
+                            </Text>
+
+                            {/* <Text style={GlobalStyles.optionArrow}>›</Text> */}
+                        </Pressable>
+
+                    </View>
+
+                    {/* Botão fechar */}
+                    <Pressable
+                        style={({ pressed }) => [
+                            GlobalStyles.closeButton,
+                            pressed && GlobalStyles.closeButtonPressed
+                        ]}
+                        onPress={() => setModalVisible(false)}
+                    >
+                        <Text style={GlobalStyles.closeIcon}>✖</Text>
+
+                        <Text style={GlobalStyles.closeText}>
+                            {isPT ? 'Fechar' : 'Close'}
+                        </Text>
+                    </Pressable>
+                </View>
+            </Modal>
             {/* <Modal isVisible={modalVisible} backdropColor="white" backdropOpacity={constants.opacity}>
                 <View>
                     {(formSchema && formSchema.export.includes("all") && hasExportAll) &&

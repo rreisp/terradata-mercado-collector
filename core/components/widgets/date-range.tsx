@@ -1,63 +1,83 @@
-import { View, Text } from 'react-native';
+import React from 'react';
+import { Text, View } from 'react-native';
 import { useFormikContext } from 'formik';
 import GlobalStyles from '@/core/constants/styles';
 import { useLanguage } from '@/core/contexts/LanguageContext';
-import { useEffect } from 'react';
 import DateInput from '@/core/components/widgets/date';
 
-const DateRangeInput = ({ parent, error }: { parent: string, error: any }) => {
+type DateRangeError = {
+    start?: string;
+    end?: string;
+} | string | undefined;
+
+type DateRangeInputProps = {
+    parent: string;
+    error?: DateRangeError;
+};
+
+type DateFieldProps = {
+    label: string;
+    value: string | Date | null | undefined;
+    errorText?: string;
+    onChangeValue: (val: string) => void;
+};
+
+const DateField: React.FC<DateFieldProps> = ({
+    label,
+    value,
+    errorText,
+    onChangeValue,
+}) => (
+    <View style={GlobalStyles.col6}>
+        <Text style={GlobalStyles.label}>{label}</Text>
+        <DateInput
+            value={value}
+            onChange={onChangeValue}
+            format="dd/MM/yyyy"
+            placeholder="dd/mm/aaaa"
+        />
+        {Boolean(errorText) && (
+            <Text style={GlobalStyles.errorText}>{errorText}</Text>
+        )}
+    </View>
+);
+
+const DateRangeInput: React.FC<DateRangeInputProps> = ({ parent, error }) => {
     const { language } = useLanguage();
-    const { values, setFieldValue } = useFormikContext<any>();
-    const valorInicial = '';
+    const { values, setFieldValue } = useFormikContext<Record<string, any>>();
 
-    const start = values?.[parent]?.start || valorInicial;
-    const end = values?.[parent]?.end || valorInicial;
+    const startValue: string | Date | null | undefined = values?.[parent]?.start ?? '';
+    const endValue: string | Date | null | undefined = values?.[parent]?.end ?? '';
 
-    useEffect(() => {
-        if (!start) setFieldValue(`${parent}.start`, valorInicial);
-        if (!end) setFieldValue(`${parent}.end`, valorInicial);
-    }, [start, end, setFieldValue, parent]);
+    const labels = language === 'pt-BR'
+        ? { start: 'Data de Início:', end: 'Data de Término:' }
+        : { start: 'Start Date:', end: 'End Date:' };
+
+    const fieldErrors = typeof error === 'object' && error !== null ? error : undefined;
+    const rangeError = typeof error === 'string' ? error : undefined;
 
     return (
         <>
-            <View style={[GlobalStyles.row]}>
-                {/* Campo de Data Inicial */}
-                <View style={GlobalStyles.col6}>
-                    <Text style={GlobalStyles.label}>
-                        {language === 'pt-BR' ? "Data de Início:" : "Start Date:"}
-                    </Text>
-                    <DateInput
-                        value={start}
-                        onChange={(text) => setFieldValue(`${parent}.start`, text)}
-                        format="dd/MM/yyyy"
-                        placeholder="dd/mm/aaaa"
-                    />
-                    {error?.start && (
-                        <Text style={GlobalStyles.errorText}>{error.start}</Text>
-                    )}
-                </View>
+            <View style={GlobalStyles.row}>
+                <DateField
+                    label={labels.start}
+                    value={startValue}
+                    errorText={fieldErrors?.start}
+                    onChangeValue={(text) => setFieldValue(`${parent}.start`, text)}
+                />
 
-                {/* Campo de Data Final */}
-                <View style={GlobalStyles.col6}>
-                    <Text style={GlobalStyles.label}>
-                        {language === 'pt-BR' ? "Data de Término:" : "End Date:"}
-                    </Text>
-                    <DateInput
-                        value={end}
-                        onChange={(text) => setFieldValue(`${parent}.end`, text)}
-                        format="dd/MM/yyyy"
-                        placeholder="dd/mm/aaaa"
-                    />
-                    {error?.end && (
-                        <Text style={GlobalStyles.errorText}>{error.end}</Text>
-                    )}
-                </View>
+                <DateField
+                    label={labels.end}
+                    value={endValue}
+                    errorText={fieldErrors?.end}
+                    onChangeValue={(text) => setFieldValue(`${parent}.end`, text)}
+                />
             </View>
 
-            {error && !error.start && !error.end && (
+            {Boolean(rangeError) && (
                 <View style={GlobalStyles.row}>
                     <View style={GlobalStyles.col12}>
-                        <Text style={GlobalStyles.errorText}>{error}</Text>
+                        <Text style={GlobalStyles.errorText}>{rangeError}</Text>
                     </View>
                 </View>
             )}

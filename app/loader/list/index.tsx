@@ -80,6 +80,7 @@ const ListLoader = () => {
                 <DynamicList
                     schemaId={schemaId}
                     columns={reader.columns()}
+                    columnLabels={reader.columnLabels()}
                     onExport={exporter.export.bind(exporter)}
                     onExportPDF={exporter.exportPDF?.bind(exporter)}
                     onExportAll={exporter.exportAll?.bind(exporter)}

@@ -36,6 +36,23 @@ export class TerradataPesquisaFrutasReader implements DataReader {
     }
   }
 
+  columnLabels(): { 'pt-BR': string; }[] {
+    try {
+      return [
+        {
+          'pt-BR': 'Estabelecimento'
+        },
+        {
+          'pt-BR': 'Data'
+        },
+      ];
+    } catch (e) {
+      console.error("TerradataPesquisaFrutasReader.columnLabels");
+      console.log(e);
+      return [];
+    }
+  }  
+
   private formatDate(date: string, lang: string = "pt-BR"): string {
     try {
       const day = date.substring(0, 2);

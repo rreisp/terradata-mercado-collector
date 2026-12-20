@@ -24,8 +24,75 @@
             "label": {
               "pt-BR": "Estabelecimento:"
             },
-            "type": "text",
-            "max": 256
+            "type": "select",
+            "options": [
+              {
+                "value": 1,
+                "label": {
+                  "pt-BR": "Auto Posto Alternativo"
+                }
+              },
+              {
+                "value": 2,
+                "label": {
+                  "pt-BR": "Auto Posto Bauxita (Ipiranga)"
+                }
+              },
+              {
+                "value": 3,
+                "label": {
+                  "pt-BR": "Posto Berimbau"
+                }
+              },
+              {
+                "value": 4,
+                "label": {
+                  "pt-BR": "Posto Colonial (Shell)"
+                }
+              },
+              {
+                "value": 5,
+                "label": {
+                  "pt-BR": "Posto das Lajes (Petrobras)"
+                }
+              },
+              {
+                "value": 6,
+                "label": {
+                  "pt-BR": "Posto Dom Bosco"
+                }
+              },
+              {
+                "value": 7,
+                "label": {
+                  "pt-BR": "Posto Irmão Mapa"
+                }
+              },
+              {
+                "value": 8,
+                "label": {
+                  "pt-BR": "Posto Ouro Preto"
+                }
+              },
+              {
+                "value": 9,
+                "label": {
+                  "pt-BR": "Posto Pedrosa (Cachoeira do Campo)"
+                }
+              },
+              {
+                "value": 10,
+                "label": {
+                  "pt-BR": "Posto Petrobras (Antônio Pereira)"
+                }
+              },
+              {
+                "value": 11,
+                "label": {
+                  "pt-BR": "Posto Saramenha"
+                }
+              }
+            ]
           }
         },
         {
